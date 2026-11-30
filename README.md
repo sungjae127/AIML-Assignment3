@@ -8,11 +8,7 @@
 |---|---|
 | `p1_create_raw_keypoints.py` | YouTube 영상에서 BlazePose 3D 키포인트를 추출한다. 제공된 코드에서 영상 URL만 바꿨다. |
 | `p1_2_post_processing.py` | **수정한 후처리 코드.** 제공된 높이 보정에 아래 단계를 추가했다. |
-| `p1_3_compare.py` | 후처리 전(raw), 제공된 후처리, 추가 개선 결과를 수치와 그래프로 비교한다. (새로 추가) |
 | `BlazeDataExtraction.cs` | **수정한 Unity 스크립트.** CSV 모션을 캐릭터에 입히는 코드다. (보너스) |
-
-Python 파일은 수업 프로젝트의 `final_project/scripts/` 폴더에,
-Unity 스크립트는 Unity 프로젝트의 `Assets/Scripts/ExtractingEditor/` 폴더에 넣어 사용한다.
 
 ## 추가한 후처리 (`p1_2_post_processing.py`의 `enhance_motion()`)
 1. **좌우 뒤바뀜 보정**: BlazePose가 왼쪽과 오른쪽 관절을 바꿔 붙인 프레임을 되돌린다.
@@ -38,13 +34,18 @@ Unity는 데이터를 1초에 30프레임씩 재생한다. 그래서 60fps 영�
 
 두 기능 모두 Inspector에서 켜고 끌 수 있다. 끄면 원래 코드와 똑같이 동작한다.
 
-## 실행 방법 (`final_project` 폴더에서)
-```bash
-conda activate ai_ml_final
-python scripts/p1_create_raw_keypoints.py   # 키포인트 추출
-python scripts/p1_2_post_processing.py      # 후처리 후 Viser 실행 (왼쪽: 제공된 후처리, 오른쪽: 추가 개선)
-python scripts/p1_3_compare.py              # 비교 수치와 그래프를 data/analysis/에 저장
-```
+## 실행 방법
+이 저장소의 파일은 수업에서 제공된 프로젝트(Python 프로젝트 `final_project`, Unity 프로젝트)에 넣어서 실행한다.
+
+1. `p1_create_raw_keypoints.py`, `p1_2_post_processing.py`를 `final_project/scripts/` 폴더의 같은 이름 파일과 바꾼다.
+2. `BlazeDataExtraction.cs`를 Unity 프로젝트의 `Assets/Scripts/ExtractingEditor/` 폴더의 같은 이름 파일과 바꾼다.
+3. 명령 창에서 `final_project` 폴더로 이동한 뒤 아래 명령을 실행한다.
+   ```bash
+   conda activate ai_ml_final
+   python scripts/p1_create_raw_keypoints.py   # 영상 다운로드 + 키포인트 추출
+   python scripts/p1_2_post_processing.py      # 후처리 + Viser로 비교 재생 (왼쪽: 제공된 후처리, 오른쪽: 추가 개선)
+   ```
+4. Unity에서 `BlazePose` 씬을 열고, `final_project/data/processed/`의 `_enhanced.csv`를 불러와 재생한다.
 
 ## 결과
 | 지표 | 후처리 전 | 제공된 후처리 | 추가 개선 후 |
