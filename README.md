@@ -1,41 +1,56 @@
-# AI & ML Assignment 3 – 3D Motion Data Post-Processing
+# AI & ML 과제 3 – 3D 모션 데이터 후처리
 
-Taekwondo poomsae video (YouTube Shorts, 27.4 s, 60 fps) → BlazePose 3D keypoints → post-processing → Unity visualization.
-The report (PPT) explains the problems, methods and results.
+태권도 품새 영상(YouTube 쇼츠, 27.4초, 60fps)에서 BlazePose 3D 키포인트를 추출하고, 후처리한 뒤 Unity 캐릭터에 적용했다.
+문제 분석과 결과는 보고서(PPT)에 정리되어 있다.
 
-## Files
-| File | Description |
+## 파일 구성
+| 파일 | 설명 |
 |---|---|
-| `p1_create_raw_keypoints.py` | Extracts BlazePose 3D keypoints from the YouTube video (provided code, URL changed) |
-| `p1_2_post_processing.py` | **Modified post-processing** – provided height adjustment + added steps below |
-| `p1_3_compare.py` | Compares raw / provided / enhanced data (metrics + plots) – added |
+| `p1_create_raw_keypoints.py` | YouTube 영상에서 BlazePose 3D 키포인트를 추출한다. 제공된 코드에서 영상 URL만 바꿨다. |
+| `p1_2_post_processing.py` | **수정한 후처리 코드.** 제공된 높이 보정에 아래 단계를 추가했다. |
+| `p1_3_compare.py` | 후처리 전(raw), 제공된 후처리, 추가 개선 결과를 수치와 그래프로 비교한다. (새로 추가) |
+| `BlazeDataExtraction.cs` | **수정한 Unity 스크립트.** CSV 모션을 캐릭터에 입히는 코드다. (보너스) |
 
-These files belong in the `scripts/` folder of the course project (`final_project/scripts/`).
+Python 파일은 수업 프로젝트의 `final_project/scripts/` 폴더에,
+Unity 스크립트는 Unity 프로젝트의 `Assets/Scripts/ExtractingEditor/` 폴더에 넣어 사용한다.
 
-## Post-processing (`enhance_motion()` in `p1_2_post_processing.py`)
-1. **Left/right swap fix** – undo frames where BlazePose exchanged left/right joints
-   (face/arms/legs compared with the previous 5 frames; hips checked against the knees).
-2. **Outlier removal** – Hampel filter (7 frames, 3 × MAD).
-3. **Smoothing** – Savitzky-Golay filter (9 frames = 0.15 s at 60 fps).
-4. **Bone length normalization** – keep bone directions, fix lengths to the median.
-5. **Height adjustment** – the provided method, applied last.
+## 추가한 후처리 (`p1_2_post_processing.py`의 `enhance_motion()`)
+1. **좌우 뒤바뀜 보정**: BlazePose가 왼쪽과 오른쪽 관절을 바꿔 붙인 프레임을 되돌린다.
+   얼굴·팔·다리는 직전 5프레임과 비교해서 판단하고, 엉덩이는 "왼쪽 엉덩이는 왼쪽 무릎과 이어진다"는 신체 구조로 판단한다.
+2. **이상치 제거**: Hampel 필터를 쓴다. 주변 7프레임의 중앙값에서 크게 벗어난 값을 중앙값으로 바꾼다.
+3. **스무딩**: Savitzky-Golay 필터를 쓴다(9프레임 = 60fps에서 0.15초). 이동평균보다 빠른 동작의 최고점을 덜 깎는다.
+4. **뼈 길이 고정**: 뼈의 방향은 그대로 두고, 길이만 전체 프레임의 중앙값으로 맞춘다.
+5. **높이 보정**: 제공된 방법이다. 정리된 데이터에 적용하도록 마지막 단계로 옮겼다.
 
-Outputs: `_raw.npy`, `_target.npy/.csv` (provided method only), `_enhanced.npy/.csv` (all steps).
-The Unity CSV keeps every 2nd frame of a 60 fps video, because the Unity player advances one frame every 1/30 s.
+결과는 세 가지로 저장된다.
+- `_raw.npy`: 후처리 전
+- `_target.npy / .csv`: 제공된 높이 보정만 적용
+- `_enhanced.npy / .csv`: 위 1~5단계를 모두 적용
 
-## How to run (from `final_project/`)
+Unity는 데이터를 1초에 30프레임씩 재생한다. 그래서 60fps 영상은 Unity용 CSV에 2프레임마다 1개씩만 저장해서 실제 속도로 보이게 했다.
+
+## Unity 스크립트 수정 (`BlazeDataExtraction.cs`)
+- **Torso Twist**: 원래 코드는 어깨 선으로 회전 하나를 계산해서 몸 전체에 썼다.
+  골반은 엉덩이 선, 가슴은 어깨 선으로 따로 계산하고, 척추는 그 사이를 보간하게 바꿨다.
+- **Lean Fix**: 원래 코드는 어깨 선을 수평으로 눌러서(y = 0) 몸 방향을 계산했다.
+  옆차기처럼 상체가 옆으로 누우면 이 선이 거의 수직이 되어 상체가 엉뚱하게 돌아갔다.
+  척추에 수직인 성분을 쓰도록 바꿔서 이 문제를 해결했다.
+
+두 기능 모두 Inspector에서 켜고 끌 수 있다. 끄면 원래 코드와 똑같이 동작한다.
+
+## 실행 방법 (`final_project` 폴더에서)
 ```bash
 conda activate ai_ml_final
-python scripts/p1_create_raw_keypoints.py
-python scripts/p1_2_post_processing.py   # opens Viser: provided (left) vs enhanced (right)
-python scripts/p1_3_compare.py           # metrics + plots in data/analysis/
+python scripts/p1_create_raw_keypoints.py   # 키포인트 추출
+python scripts/p1_2_post_processing.py      # 후처리 후 Viser 실행 (왼쪽: 제공된 후처리, 오른쪽: 추가 개선)
+python scripts/p1_3_compare.py              # 비교 수치와 그래프를 data/analysis/에 저장
 ```
 
-## Results
-| Metric | Raw | Provided | Enhanced |
+## 결과
+| 지표 | 후처리 전 | 제공된 후처리 | 추가 개선 후 |
 |---|---|---|---|
-| Lowest foot height (ground = 0) | -89 ~ -29 cm | 0 cm | 0 cm |
-| Foot jumps > 30 cm/frame | 34 | 34 | 0 |
-| Max hip-height change per frame | – | 56.9 cm | 4.2 cm |
-| Mean joint acceleration (cm/frame²) | 3.23 | 3.54 | 0.95 |
-| Bone length std | 3.33 cm | 3.33 cm | 0.03 cm |
+| 가장 낮은 발의 높이 (바닥 = 0) | -89 ~ -29cm | 0cm | 0cm |
+| 발이 한 프레임에 30cm 넘게 튄 횟수 | 34회 | 34회 | 0회 |
+| 엉덩이 높이의 한 프레임 최대 변화 | – | 56.9cm | 4.2cm |
+| 관절 평균 가속도 (떨림, cm/frame²) | 3.23 | 3.54 | 0.95 |
+| 팔·다리 뼈 길이의 표준편차 | 3.33cm | 3.33cm | 0.03cm |
